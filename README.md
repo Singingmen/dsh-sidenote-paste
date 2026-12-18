@@ -1,3 +1,28 @@
+> # ⛔ 本项目已停止维护（2026-12-18）
+>
+> **请不要安装本插件。** DSH 官方已内置同功能插件，请改用它：
+>
+> | 项 | 值 |
+> |---|---|
+> | 包名 | `@deepseek-ai/dsh-client-ui-sidechat` |
+> | 显示名 | 侧栏对话 / `Side conversation` |
+> | 源码 | <https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/experimental/client-ui-sidechat> |
+> | npm | <https://www.npmjs.com/package/@deepseek-ai/dsh-client-ui-sidechat> |
+> | 安装 | `dsh plugin --profile web add @deepseek-ai/dsh-client-ui-sidechat` |
+> | 版本 | 与 DSH 宿主同线：宿主 `0.3.0-rc.2` 用 `0.3.0-rc.2`；`next` 通道最新 `0.3.0-rc.4`（`latest` 仍是旧的 `0.2.3-alpha.3`，别装错） |
+>
+> **为什么停更**
+> 1. DSH 0.3.0 起官方插件已覆盖本 fork 的核心用途：fork 切点、侧栏 tab、继承历史分割线、会话面板「侧边对话」活动区、只读策略提示、关闭未用自动归档、8 种语言；
+> 2. 官方把模型目录面从 `remote.session.modelCatalog()` 迁到 `remote.models.catalog()`，第三方 fork 每次宿主升级都要跟着追，维护成本持续上升；
+> 3. 本 fork 独有的「累积式划选注解」与「问答成对回流主线」在官方版本中有对应实现（选区浮动按钮 + `Add to main conversation`）。
+>
+> **本仓库状态**：已归档只读，保留作历史参考，不再接受更新、issue 或 PR。
+> 最后一个版本：`2026.12.18`（tag `v2026.12.18`）。
+>
+> 想继续用第三方侧边对话的，可考虑 `dsh-better-sidebar` 自带的「侧边对话」。
+>
+> ---
+
 > ### 个人 fork，基于上游 v0.4.4
 >
 > 本仓库 fork 自 **[g-yixuan/dsh-sidenote](https://github.com/g-yixuan/dsh-sidenote)** 的 `v0.4.4`，原作者 **gyixuan**（MIT 许可，版权声明已保留在 LICENSE）。

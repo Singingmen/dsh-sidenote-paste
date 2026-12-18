@@ -1,7 +1,7 @@
 {
   "name": "dsh-sidenote-paste",
   "version": "2026.12.18",
-  "description": "DSH web plugin: Codex-style side chat (fork the current session into a persistent side panel) + selection annotations with numbered badges and a composer chip. Runs on the native right sidebar in DSH 0.2.2-rc.5 and later 0.2 releases. / Codex 风格侧边聊天 + 划选注释的 DSH 插件。",
+  "description": "[已停止维护 / DEPRECATED 2026-12-18 — 请改用官方 @deepseek-ai/dsh-client-ui-sidechat] DSH web plugin: Codex-style side chat + selection annotations. / Codex 风格侧边聊天 + 划选注释的 DSH 插件（已停止维护，官方插件已内置同功能）。",
   "type": "module",
   "license": "MIT",
   "main": "lib/index.js",
