@@ -80,8 +80,14 @@ dsh plugin --profile web add dsh-sidenote
 
 | DSH | dsh-better-sidebar | 行为 |
 |---|---|---|
-| ≥ 0.1.5-rc.1 | 任意（无需安装） | **直连 DSH 原生右侧边栏** |
+| ≥ 0.3.0 | 任意（无需安装） | 直连原生右侧边栏；模型目录走 `remote.models.catalog()` |
+| 0.1.5-rc.1 ~ 0.2.x | 任意（无需安装） | 直连原生右侧边栏；模型目录走 `remote.session.modelCatalog()` |
 | ≤ 0.1.2-rc.x | ≤ 0.18.x（必需） | legacy 布局承载 |
+
+> 2026-12-18：DSH 0.3.0 把模型目录从 `remote.session.modelCatalog()` 搬到
+> `remote.models.catalog()` 但**保留了 `selectModel`**，旧版插件因此"标签还在、
+> 菜单空、切不了"。现按三级链探测（新面 → 旧目录面 → 旧 RPC），并把探测
+> 拆成"目录面/切换面"两项独立告警。
 
 宿主面缺席时插件按能力降级（不崩页面）；与 dsh-better-sidebar 天然共存（各自注册、互不依赖）。
 

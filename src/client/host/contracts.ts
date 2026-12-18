@@ -251,7 +251,19 @@ export interface RemoteSessionModelFace {
   modelCatalog?(): Promise<{ ok: true; value: ModelCatalogFace } | { ok: false; error: { code?: string; message?: string } }>
 }
 
-/** `remote.session.modelCatalog()` 的返回切片（authority: 同上 `ModelCatalog`）。 */
+/**
+ * `remote.models` namespace（dsh 0.3.0 起模型目录的归属处）。
+ *
+ * 0.3.0 把目录从 `remote.session.modelCatalog()` 挪到 `remote.models.catalog()`
+ * （authority: `@deepseek-ai/dsh-api-settings-controller` 的 `models.catalog`）。
+ * 旧位置在新宿主上**整个方法都不存在**，故必须单独探测这一层。
+ * 返回形状与旧 `ModelCatalog` 一致（见 ModelCatalogFace）。
+ */
+export interface RemoteModelsFace {
+  catalog?(): Promise<{ ok: true; value: ModelCatalogFace } | { ok: false; error: { code?: string; message?: string } }>
+}
+
+/** `remote.session.modelCatalog()` 的返回切片（authority: 同上 `ModelCatalog`；0.2.x 及更早）。 */
 export interface ModelCatalogFace {
   readonly default: ModelSelection
   readonly routableProviders: readonly string[]

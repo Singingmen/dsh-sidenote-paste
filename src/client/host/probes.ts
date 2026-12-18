@@ -10,7 +10,7 @@
  */
 import type { Context } from './contracts.ts'
 import { nativeSidebarHost } from '../sidechat/native.ts'
-import { remoteSessionFace } from '../sidechat/lifecycle.ts'
+import { remoteModelsFace, remoteSessionCatalogFace, remoteSessionFace } from '../sidechat/lifecycle.ts'
 
 interface Probe {
   /** 探测项名称（告警文案用）。 */
@@ -73,16 +73,30 @@ const PROBES: readonly Probe[] = [
     fallback: '聚焦既有侧边聊天 tab 不可用（activateTab 在 native 面是空操作）',
   },
   {
-    name: '会话模型面（remote.session / connection.api.sessions 双版本链）',
+    name: '会话模型目录面（remote.models / remote.session / connection.api.sessions 三级链）',
     check: (ctx) => {
-      // 新面（0.1.5 的 remote.session）与旧面（<= 0.1.2 的 connection.api）
-      // 任一在列即能力在——双版本链的探测与调用点同序（lifecycle.ts）。
-      if (remoteSessionFace(ctx) !== undefined) return true
+      // 0.3.0 的 remote.models.catalog 与 0.1.5~0.2.x 的 remote.session.modelCatalog
+      // 任一在列即"目录"能力在；旧 connection.api 面（<= 0.1.2）只算最后兜底。
+      // 三级链的探测与调用点同序（lifecycle.ts listModels）。
+      // ★ 只探 selectModel 会漏报：0.3.0 保留 selectModel 但搬走了目录方法，
+      //   于是菜单静默变空却没有任何 warn（2026-12-18 实测踩中）。
+      if (remoteModelsFace(ctx) !== undefined) return true
+      if (remoteSessionCatalogFace(ctx) !== undefined) return true
       const legacy = (ctx as { connection?: { api?: { sessions?: { models?: unknown } } } })
         .connection?.api?.sessions?.models
       return typeof legacy === 'function'
     },
-    fallback: 'fork 模型同步、模型标签与模型切换不可用（子会话用宿主默认模型）',
+    fallback: '模型菜单无目录可列（只剩只读标签）；模型切换仍可用',
+  },
+  {
+    name: '会话模型切换面（remote.session.selectModel / connection.api.sessions.selectModel）',
+    check: (ctx) => {
+      if (remoteSessionFace(ctx) !== undefined) return true
+      const legacy = (ctx as { connection?: { api?: { sessions?: { selectModel?: unknown } } } })
+        .connection?.api?.sessions?.selectModel
+      return typeof legacy === 'function'
+    },
+    fallback: '侧边会话无法切换模型（沿用 fork 时的模型）',
   },
 ]
 

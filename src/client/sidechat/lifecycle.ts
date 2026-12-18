@@ -6,7 +6,7 @@
  * off-face 探测纪律：session.open()、store.update 均为运行时可达但契约不
  * 保证的面——就地 feature-check + 吞错降级，并登记进 host/probes.ts。
  */
-import type { Context, ConversationSnapshot, ModelSelection, PermissionCatalogFace, RemotePermissionFace, RemoteSessionModelFace, SessionBinding, SessionFace, SessionModelsResult, UiConversationLike } from '../host/contracts.ts'
+import type { Context, ConversationSnapshot, ModelSelection, PermissionCatalogFace, RemoteModelsFace, RemotePermissionFace, RemoteSessionModelFace, SessionBinding, SessionFace, SessionModelsResult, UiConversationLike } from '../host/contracts.ts'
 import { parseSideChatMeta, type SideChatMeta } from './model.ts'
 import { readTab, sidebarRightOf } from './open.ts'
 import { betterSidebarOf, directNativeLeg, rootContext } from './native.ts'
@@ -554,6 +554,51 @@ export function remoteSessionFace(ctx: Context): RemoteSessionModelFace | undefi
 }
 
 /**
+ * `remote.session.modelCatalog` 面（0.1.5~0.2.x 的目录位置，0.3.0 已搬走）。
+ *
+ * ★ 与 `remoteSessionFace` 分开探测：那个函数以 `selectModel` 为判据（它描述的是
+ * **切换**面），而目录是**另一个**能力。历史上两者恰好同住一个对象，于是"只探
+ * selectModel"既掩盖了 0.3.0 搬走目录的事实，也会在只有目录的宿主上误判为空
+ * （tests/model-faces.spec.ts 锁住这两条）。
+ */
+export function remoteSessionCatalogFace(ctx: Context): RemoteSessionModelFace | undefined {
+  for (const name of ['remote.session', 'remote']) {
+    let candidate: unknown
+    try {
+      candidate = ctx.get(name)
+    } catch {
+      continue // service absent
+    }
+    const face = candidate as { modelCatalog?: unknown; session?: { modelCatalog?: unknown } } | undefined
+    if (typeof face?.modelCatalog === 'function') return face as RemoteSessionModelFace
+    if (typeof face?.session?.modelCatalog === 'function') return face.session as RemoteSessionModelFace
+  }
+  return undefined
+}
+
+/**
+ * `remote.models` 面（dsh 0.3.0 起）：模型目录由 `catalog()` 提供。
+ *
+ * 0.3.0 把目录从 `remote.session.modelCatalog()` 搬到了这里——旧位置连方法都
+ * 没有了，所以这是**新增的一级优先链**，不是替换（0.1.5~0.2.x 宿主仍走旧面）。
+ * 命名空间可能是独立的 `remote.models` 服务，也可能挂在 `remote` 容器下。
+ */
+export function remoteModelsFace(ctx: Context): RemoteModelsFace | undefined {
+  for (const name of ['remote.models', 'remote']) {
+    let candidate: unknown
+    try {
+      candidate = ctx.get(name)
+    } catch {
+      continue // service absent
+    }
+    const face = candidate as { catalog?: unknown; models?: { catalog?: unknown } } | undefined
+    if (typeof face?.catalog === 'function') return face as RemoteModelsFace
+    if (typeof face?.models?.catalog === 'function') return face.models as RemoteModelsFace
+  }
+  return undefined
+}
+
+/**
  * 读会话当前模型选择：投影面（0.1.2+，同步无 RPC）优先；旧
  * `connection.api.sessions.models` RPC（<= 0.1.2 的 client 面，0.1.5 已删）
  * 回退（双版本链，同 chatSourceOf 先例）。永不抛错。
@@ -679,7 +724,28 @@ export function chatSourceOf(ctx: Context, binding: SessionBinding | undefined):
  * `connection.api.sessions.models`。失败 null → 菜单保持只读标签态。
  */
 export async function listModels(ctx: Context, sessionId: string): Promise<SessionModelsResult | null> {
-  const face = remoteSessionFace(ctx)
+  // 面 0（0.3.0+）：`remote.models.catalog()`。目录是宿主级，菜单所需的 current
+  // 由投影（`readModelSelection`）补，投影缺席时退目录自带的 default。
+  const modelsFace = remoteModelsFace(ctx)
+  if (typeof modelsFace?.catalog === 'function') {
+    try {
+      const result = await modelsFace.catalog()
+      if (result.ok) {
+        const catalog = result.value
+        const current = (await readModelSelection(ctx, sessionId)) ?? catalog.default
+        return {
+          current,
+          routable: catalog.routableProviders.length > 0,
+          groups: catalog.groups,
+          ...(catalog.failures !== undefined ? { failures: catalog.failures } : {}),
+        }
+      }
+    } catch {
+      // 落面 1（0.2.x 的 remote.session.modelCatalog）。
+    }
+  }
+  // 面 1（0.1.5~0.2.x）：`remote.session.modelCatalog()`。
+  const face = remoteSessionCatalogFace(ctx)
   if (typeof face?.modelCatalog === 'function') {
     try {
       const result = await face.modelCatalog()

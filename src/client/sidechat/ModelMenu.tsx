@@ -1,8 +1,11 @@
 /**
  * 模型选择器（WI-02）：composer 脚部的模型 chip → 两级 Menu（provider 分组
  * 标签 + 型号行），其后追加**思考强度**分组（模型自带 `reasoning.efforts`）。
- * 数据面走 lifecycle.ts 的双版本链（0.1.5 的 remote.session.modelCatalog/
- * selectModel 优先，<= 0.1.2 的 connection.api.sessions 回退）；切的是子会话
+ * 数据面走 lifecycle.ts 的三级优先链：**目录** 0.3.0 的 `remote.models.catalog()`
+ * → 0.1.5~0.2.x 的 `remote.session.modelCatalog()` → <= 0.1.2 的
+ * `connection.api.sessions.models`；**切换** `remote.session.selectModel` →
+ * `connection.api.sessions.selectModel`。两条链分开探测：0.3.0 保住了切换、
+ * 搬走了目录，合并探测会让菜单静默变空且不告警。切的是子会话
  * 自己的选择，不回写主会话。
  *
  * 懒加载：首次打开才拉目录（catalog RPC 有成本）；切换后本地标签立即更新。
